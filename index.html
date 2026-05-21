@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ina Outna Game Clock</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    html, body, #root { margin: 0; min-height: 100%; background: #f9fafb; }
+    button, input, select { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+
+const { useState, useEffect, useRef } = React;
+
+function IconBase({ className = "w-5 h-5", children }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
+}
+function Calendar(props){return <IconBase {...props}><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></IconBase>}
+function Bell(props){return <IconBase {...props}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></IconBase>}
+function Plus(props){return <IconBase {...props}><path d="M12 5v14"/><path d="M5 12h14"/></IconBase>}
+function Trash2(props){return <IconBase {...props}><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></IconBase>}
+function Play(props){return <IconBase {...props}><polygon points="6 3 20 12 6 21 6 3"/></IconBase>}
+function Pause(props){return <IconBase {...props}><path d="M8 4h3v16H8z"/><path d="M13 4h3v16h-3z"/></IconBase>}
+function SkipForward(props){return <IconBase {...props}><polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/></IconBase>}
+function ClockIcon(props){return <IconBase {...props}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></IconBase>}
+function ChevronLeft(props){return <IconBase {...props}><path d="M15 18l-6-6 6-6"/></IconBase>}
+function ChevronRight(props){return <IconBase {...props}><path d="M9 18l6-6-6-6"/></IconBase>}
+function RotateCcw(props){return <IconBase {...props}><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></IconBase>}
+function Settings(props){return <IconBase {...props}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 .6 1.65 1.65 0 0 0-.4 1.07V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 8.6 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 0-1.07-.4H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8.6a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-.6A1.65 1.65 0 0 0 10.4 3V3a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.37.18.67.48.85.85.18.37.18.8 0 1.15a1.65 1.65 0 0 0-.85 4z"/></IconBase>}
+function Music(props){return <IconBase {...props}><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></IconBase>}
+function Volume2(props){return <IconBase {...props}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></IconBase>}
+function Upload(props){return <IconBase {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></IconBase>}
+function Smartphone(props){return <IconBase {...props}><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></IconBase>}
+
+const CATS = {
+  holiday: { label: "National Holiday", color: "#f59e0b", dot: "#f59e0b" },
+  festival: { label: "Festival", color: "#f97316", dot: "#f97316" },
+  political: { label: "Political", color: "#dc2626", dot: "#dc2626" },
+  cultural: { label: "Cultural", color: "#10b981", dot: "#10b981" },
+  elem: { label: "Elementary", color: "#3b82f6", dot: "#3b82f6" },
+  mid: { label: "Middle School", color: "#8b5cf6", dot: "#8b5cf6" },
+  high: { label: "High School", color: "#ec4899", dot: "#ec4899" },
+  custom: { label: "Personal", color: "#6366f1", dot: "#6366f1" },
+};
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS_IN_MONTH = [31,28,31,30,31,30,31,31,30,31,30,31];
+
+const DEFAULT_RINGTONES = [
+  { id: 'gentle', name: '🔔 Gentle Chime', freq: [523.25, 659.25, 783.99] },
+  { id: 'upbeat', name: '⏰ Upbeat Beep', freq: [440, 554.37, 659.25, 783.99] },
+  { id: 'classic', name: '🎵 Classic Bell', freq: [523.25, 587.33, 659.25, 698.46, 783.99] },
+];
+
+const ALL_EVENTS = [
+  { m:8, d:1, cat:"high", title:"HS Teacher Strategy Workshop", short:"HS Pre-prep" },
+  { m:8, d:2, cat:"mid", title:"MS Parent Orientation Night", short:"MS Orientation" },
+  { m:8, d:3, cat:"holiday", title:"★ VELOMA RAVU — Independence Day", short:"National Holiday", desc:"Anniversary of Ina Outna's liberation from colonial rule. Ring-cities hold public Velokan concerts, street food fairs, and fireworks. Moon Tarts are sold everywhere. Schools are closed. Named 'Hello Day' — not a goodbye to the past, but a hello to the future." },
+  { m:8, d:5, cat:"elem", title:"ES Grounds Cleanup (Volunteer)", short:"ES Volunteer" },
+  { m:8, d:7, cat:"mid", title:"MS Locker Assignments & Schedule Pick-Up", short:"MS Admin" },
+  { m:8, d:8, cat:"high", title:"HS Peer Mentoring — New 10th Graders", short:"HS Mentoring" },
+  { m:8, d:10, cat:"mid", title:"MS Peer Mentoring — New 7th Graders", short:"MS Mentoring" },
+  { m:8, d:10, cat:"elem", title:"ES Parent Orientation Night", short:"ES Orientation" },
+  { m:8, d:12, cat:"elem", title:"ES Supply Drop-Off & Classroom Preview", short:"ES Prep" },
+  { m:8, d:12, cat:"mid", title:"MS Back-to-School Pep Rally", short:"MS Pep Rally" },
+  { m:8, d:12, cat:"high", title:"HS Academic Bootcamp (Optional)", short:"HS Bootcamp" },
+  { m:8, d:14, cat:"elem", title:"ES Welcome Back BBQ for Families", short:"ES BBQ" },
+  { m:8, d:15, cat:"holiday", title:"★ ALL SCHOOLS — First Day of School", short:"School Starts", desc:"The academic year begins for all levels: Elementary, Middle, and High School. All students must attend assembly in full uniform. Game Day 1." },
+  { m:8, d:18, cat:"high", title:"HS Senior Thesis Orientation (12th Grade)", short:"HS Thesis" },
+  { m:8, d:22, cat:"elem", title:"ES Safety Drill Week Begins", short:"ES Safety" },
+  { m:8, d:22, cat:"mid", title:"MS Math Placement Tests Begin", short:"MS Placement" },
+  { m:8, d:28, cat:"high", title:"HS Club Recruitment Fair & Elections", short:"HS Clubs" },
+  { m:9, d:5, cat:"mid", title:"MS Extracurricular Clubs Fair", short:"MS Clubs" },
+  { m:9, d:7, cat:"elem", title:"ES Grandparents Day Celebration", short:"ES Grandparents" },
+  { m:9, d:10, cat:"cultural", title:"★ ARRIVAL DAY — Founders' Memorial", short:"Cultural Memorial", desc:"Marks the day the Ancient Settlers ran out of food (Sept 10, 9th century). A solemn day of communal meals and remembrance. Families eat together. The government holds a ceremony at the National Archive." },
+  { m:9, d:11, cat:"cultural", title:"Lyndon's Walk — Cultural Observance", short:"Cultural Walk", desc:"Marks Lyndon Duke's solo journey to find food (Sept 11). Families take guided nature walks. Forest reserves hold open public access. Children are encouraged to find something new in their neighborhood." },
+  { m:9, d:12, cat:"high", title:"HS SAT/ACT Prep Seminar — 11th & 12th", short:"HS Exam Prep" },
+  { m:9, d:18, cat:"festival", title:"★ MS Mid-Autumn Cultural Festival", short:"MS Festival", desc:"A school-wide cultural celebration. Traditional Inariq music, Moon Tart stalls, Velokan performances, and clan heritage displays. One of the biggest middle school events of the year." },
+  { m:9, d:19, cat:"elem", title:"ES Teacher PD Day (No Classes)", short:"ES No School" },
+  { m:9, d:19, cat:"high", title:"HS Mid-Autumn Exam Week Begins", short:"HS Exams" },
+  { m:9, d:22, cat:"mid", title:"MS Teacher Workshop Day (No Classes)", short:"MS No School" },
+  { m:9, d:25, cat:"elem", title:"ES Teacher Workshop Day (No Classes)", short:"ES No School" },
+  { m:9, d:25, cat:"high", title:"HS Teacher Workshop Day (No Classes)", short:"HS No School" },
+  { m:10, d:1, cat:"high", title:"HS Parent-Teacher Conferences Begin", short:"HS P-T Conf" },
+  { m:10, d:2, cat:"mid", title:"MS Parent-Teacher Conferences Begin", short:"MS P-T Conf" },
+  { m:10, d:3, cat:"elem", title:"ES Parent-Teacher Conferences Begin", short:"ES P-T Conf" },
+  { m:10, d:9, cat:"elem", title:"ES Fall Break (School Closed)", short:"ES Break" },
+  { m:10, d:10, cat:"high", title:"HS AP Mock Exams Begin", short:"HS AP Mocks" },
+  { m:10, d:13, cat:"mid", title:"MS Science Experiment Showcase", short:"MS Science" },
+  { m:10, d:15, cat:"festival", title:"ES Fall Harvest Festival", short:"ES Festival", desc:"Elementary harvest celebration. Students bring seasonal produce, make crafts, and cook with the school's master chef." },
+  { m:10, d:25, cat:"high", title:"HS Stress Management Workshop", short:"HS Wellness" },
+  { m:10, d:27, cat:"mid", title:"MS Halloween Dance & Costume Contest", short:"MS Dance" },
+  { m:10, d:31, cat:"holiday", title:"★ FESTIVAL OF SPIRITS", short:"National Festival", desc:"The most spiritually significant holiday in Ina Outna. Created after Snezhana Tartgaryen's assassination (Oct 31, 1672). Celebrated by ALL clans — living and dead together. Crow Horn Clan leads spirit ceremonies at dusk. Families light lanterns for deceased relatives. The veil between worlds is thinnest tonight." },
+  { m:11, d:1, cat:"elem", title:"ES Halloween Parade & Costume Contest", short:"ES Parade" },
+  { m:11, d:1, cat:"mid", title:"MS Fall Break (School Closed)", short:"MS Break" },
+  { m:11, d:3, cat:"high", title:"HS Fall Break (Half Day Only)", short:"HS Half Day" },
+  { m:11, d:10, cat:"holiday", title:"★ ALL SCHOOLS — Veterans Day Assembly", short:"Veterans Day", desc:"National military appreciation day. Ina Outna honors its 39.7 million military personnel. 11th Grade hosts the High School assembly. Active military may appear in schools." },
+  { m:11, d:15, cat:"elem", title:"ES Last Day of Autumn Term (Early Dismiss)", short:"ES Autumn End" },
+  { m:11, d:15, cat:"mid", title:"MS Autumn Term Exams Begin", short:"MS Exams" },
+  { m:11, d:15, cat:"high", title:"HS Autumn Term Final Exams Begin", short:"HS Exams" },
+  { m:11, d:18, cat:"mid", title:"MS Last Day of Autumn Term", short:"MS Autumn End" },
+  { m:11, d:18, cat:"high", title:"HS Last Day of Autumn Term", short:"HS Autumn End" },
+  { m:11, d:21, cat:"high", title:"HS First Day of Winter Term", short:"HS Winter Starts" },
+  { m:11, d:27, cat:"elem", title:"ES First Day of Winter Term", short:"ES Winter Starts" },
+  { m:11, d:28, cat:"mid", title:"MS First Day of Winter Term", short:"MS Winter Starts" },
+  { m:11, d:30, cat:"political", title:"★ GREAT MEETING DAY — Union Anniversary", short:"National Political", desc:"Commemorates Nov 31, 1950 — when all 8 fractured parts of Ina Outna agreed to form the Union. The Kaveli Ravu holds its annual public session. Mandatory civic broadcast on all networks." },
+  { m:12, d:6, cat:"mid", title:"MS Winter Concert — 7th–9th Choirs", short:"MS Concert" },
+  { m:12, d:8, cat:"elem", title:"ES Winter Concert & Art Show", short:"ES Concert" },
+  { m:12, d:15, cat:"high", title:"HS Holiday Break Begins", short:"HS Break Starts" },
+  { m:12, d:20, cat:"elem", title:"ES & MS Holiday Break Begins", short:"ES/MS Break" },
+  { m:12, d:26, cat:"high", title:"HS Classes Resume (Others Still on Break)", short:"HS Back Early", desc:"High School students return Dec 26 while Elementary and Middle School are still on holiday. The earliest return of any school level." },
+  { m:12, d:31, cat:"political", title:"★ RAVEN'S CALL — Tax Deadline & New Year's Eve", short:"Raven's Call", desc:"Last day to file the 15% Solidarity Contribution. The Raven flies tonight. Ring-cities hold massive public celebrations at midnight." },
+  { m:1, d:1, cat:"holiday", title:"★ NEW YEAR — Yora Month (Light Month)", short:"New Year", desc:"First day of the new Ringed Moon Calendar year. Schools closed. The Light Month begins — a period of civic renewal." },
+  { m:1, d:4, cat:"mid", title:"MS Classes Resume After Holiday Break", short:"MS Returns" },
+  { m:1, d:5, cat:"elem", title:"ES Classes Resume After Holiday Break", short:"ES Returns" },
+  { m:1, d:10, cat:"high", title:"HS Mid-Year Progress Reports Distributed", short:"HS Reports" },
+  { m:1, d:15, cat:"mid", title:"MS Mock Midterm Exams (Practice)", short:"MS Mock Exams" },
+  { m:1, d:16, cat:"elem", title:"ES Math & Science Fair", short:"ES Fair" },
+  { m:2, d:10, cat:"high", title:"HS All-Grade Science Fair", short:"HS Fair" },
+  { m:2, d:14, cat:"elem", title:"ES Valentine's Day Card Exchange", short:"ES Valentine's" },
+  { m:2, d:14, cat:"mid", title:"MS Valentine's Day Exchange & Fundraiser", short:"MS Valentine's" },
+  { m:2, d:18, cat:"high", title:"HS Career Day & College Fair", short:"HS Career Day" },
+  { m:2, d:25, cat:"elem", title:"ES Mid-Year Parent-Teacher Conferences", short:"ES Conferences" },
+  { m:2, d:28, cat:"mid", title:"MS Basketball Championship Final", short:"MS Basketball" },
+  { m:3, d:1, cat:"high", title:"HS Theater Production Week", short:"HS Theater" },
+  { m:3, d:5, cat:"elem", title:"ES Read-a-Thon Fundraiser Week", short:"ES Reading" },
+  { m:3, d:10, cat:"mid", title:"MS Student Council Elections", short:"MS Elections" },
+  { m:3, d:15, cat:"high", title:"HS Winter Term Final Exams Begin", short:"HS Finals" },
+  { m:3, d:20, cat:"cultural", title:"★ SPRING EQUINOX — Kezi Faith Ceremony", short:"Cultural/Faith", desc:"Most sacred date in the Kezi faith. Forest groves across Ina Outna hold open ceremonies around ancient trees. Even non-practitioners traditionally plant something today." },
+  { m:3, d:25, cat:"elem", title:"ES Midterm Exams Begin", short:"ES Midterms" },
+  { m:3, d:25, cat:"mid", title:"MS Winter Term Final Exams Begin", short:"MS Finals" },
+  { m:4, d:1, cat:"elem", title:"ES Spring Break (School Closed)", short:"ES Spring Break" },
+  { m:4, d:2, cat:"elem", title:"ES Last Day of Winter Term", short:"ES Winter End" },
+  { m:4, d:3, cat:"mid", title:"MS Spring Break (School Closed)", short:"MS Spring Break" },
+  { m:4, d:5, cat:"mid", title:"MS Last Day of Winter Term", short:"MS Winter End" },
+  { m:4, d:5, cat:"high", title:"HS Last Day of Winter Term", short:"HS Winter End" },
+  { m:4, d:10, cat:"high", title:"HS First Day of Spring Term", short:"HS Spring Starts" },
+  { m:4, d:15, cat:"elem", title:"ES First Day of Spring Term", short:"ES Spring Starts" },
+  { m:4, d:17, cat:"mid", title:"MS First Day of Spring Term", short:"MS Spring Starts" },
+  { m:4, d:20, cat:"cultural", title:"ALL SCHOOLS — Earth Day Events", short:"Earth Day", desc:"Connected to the 1996 environmental crisis. MS volunteers in nature conservation. HS hosts a leadership panel. ES does a clean-up challenge." },
+  { m:4, d:30, cat:"mid", title:"MS Middle School Talent Show", short:"MS Talent Show" },
+  { m:4, d:30, cat:"high", title:"HS Talent Show & Art Exhibition", short:"HS Talent Show" },
+  { m:5, d:1, cat:"festival", title:"★ BEKI MONTH BEGINS — Harvest Festival Season", short:"National Festival", desc:"The most important cultural holiday in Ina Outna. Month 5 of the Ringed Moon Calendar. Cooperative food fairs, harvest celebrations, and community feasting across all ring-cities. Moon Tarts sold everywhere." },
+  { m:5, d:3, cat:"elem", title:"ES Talent Show Night", short:"ES Talent Show" },
+  { m:5, d:5, cat:"high", title:"HS Spring Term Exams Begin", short:"HS Exams" },
+  { m:5, d:10, cat:"elem", title:"ES Last Day of Spring Term", short:"ES Spring End" },
+  { m:5, d:10, cat:"mid", title:"MS Last Day of Spring Term & Fun Run", short:"MS Spring End" },
+  { m:5, d:10, cat:"high", title:"HS Last Day of Spring Term", short:"HS Spring End" },
+  { m:5, d:15, cat:"holiday", title:"★ ALL SCHOOLS — First Day of Summer Term", short:"Summer Term Starts" },
+  { m:5, d:18, cat:"high", title:"HS AP Exam Review Sessions Begin", short:"HS AP Review" },
+  { m:5, d:20, cat:"mid", title:"MS 8th Grade Class Trip — Science Center", short:"MS Field Trip" },
+  { m:5, d:25, cat:"elem", title:"ES Field Day & Picnic", short:"ES Field Day" },
+  { m:6, d:1, cat:"elem", title:"ES Schoolwide Spelling Bee", short:"ES Spelling Bee" },
+  { m:6, d:1, cat:"mid", title:"MS Academic Awards Night", short:"MS Awards" },
+  { m:6, d:1, cat:"high", title:"HS Senior Awards Night & Banquet", short:"HS Awards", desc:"Top-ranked students are publicly announced. Rank #1 and #2 are entered into government records and receive special civic privileges. Rank #3–4 receive financial grants." },
+  { m:6, d:10, cat:"holiday", title:"★ HS Graduation Ceremony 🎓", short:"HS Graduation", desc:"Outdoor graduation for 12th Graders. Caps and gowns. Top 2 graduates' names published in national government records." },
+  { m:6, d:12, cat:"holiday", title:"★ ES & MS Graduation Ceremonies 🎓", short:"ES/MS Graduation" },
+  { m:6, d:14, cat:"holiday", title:"★ ALL SCHOOLS — Last Day of School", short:"School Year Ends" },
+  { m:6, d:25, cat:"elem", title:"Summer Camp Begins (Academic Support)", short:"Summer Camp", desc:"Free government-funded summer camp for students needing academic support. Runs June 25 – August 2." },
+  { m:6, d:30, cat:"cultural", title:"★ SAM MOON DAY", short:"Cultural Day", desc:"Celebrates June 30, 1790 — when 11-year-old Sam Moon named the island 'Ina Outna.' Children traditionally suggest new names for things in their neighborhood." },
+  { m:7, d:15, cat:"high", title:"HS Teacher Strategy Workshop & Planning", short:"HS Pre-prep" },
+  { m:7, d:20, cat:"high", title:"HS Student Leaders Orientation", short:"HS Leaders" },
+  { m:7, d:24, cat:"cultural", title:"★ HALFLING VICTORY DAY", short:"Cultural Holiday", desc:"Anniversary of July 24, 1723 — when Nyssa Willowheart and the Goldnan Lena banished Chef Lyria Tartgaryen to another dimension, ending the halfling persecution." },
+  { m:7, d:25, cat:"mid", title:"MS Teacher Curriculum Workshop", short:"MS Pre-prep" },
+  { m:7, d:25, cat:"high", title:"HS Parent Info Night (College Prep)", short:"HS Parent Night" },
+  { m:7, d:31, cat:"cultural", title:"Summer Camp Ends — Aug Prep Begins", short:"Camp End" },
+];
+
+function GameClock() {
+  const GAME_START_HOUR = 5;
+  const GAME_START_MINUTE = 20;
+  
+  const audioContextRef = useRef(null);
+  const wakeLockRef = useRef(null);
+  const audioFileRef = useRef(null);
+  const activeAudioRef = useRef(null);
+  const triggeredAlarmKeysRef = useRef(new Set());
+  
+  const [gameTime, setGameTime] = useState(null);
+  const [cycleStart, setCycleStart] = useState(Date.now());
+  const [isPaused, setIsPaused] = useState(false);
+  const [pausedAt, setPausedAt] = useState(null);
+  const [totalPausedTime, setTotalPausedTime] = useState(0);
+  
+  const [calendarStartMonth, setCalendarStartMonth] = useState(8);
+  const [calendarStartDay, setCalendarStartDay] = useState(15);
+  const [daysElapsed, setDaysElapsed] = useState(0);
+  const [activeTab, setActiveTab] = useState('clock');
+  const [viewMonth, setViewMonth] = useState(8);
+  const [selectedDay, setSelectedDay] = useState(null);
+  const [customEvents, setCustomEvents] = useState([]);
+  
+  const [scheduleItems, setScheduleItems] = useState([
+    { id: 1, time: '08:00', activity: 'Work starts', icon: '💼' },
+    { id: 2, time: '12:00', activity: 'Lunch break', icon: '🍱' },
+    { id: 3, time: '17:00', activity: 'Work ends', icon: '🏠' },
+  ]);
+  
+  const [alarms, setAlarms] = useState([
+    { id: 1, time: '07:30', label: 'Wake up', enabled: true, duration: 120, ringtone: 'gentle' },
+    { id: 2, time: '08:45', label: 'Catch train', enabled: true, duration: 60, ringtone: 'upbeat' },
+  ]);
+  
+  const [customRingtones, setCustomRingtones] = useState([]);
+  const [spotifyRingtones, setSpotifyRingtones] = useState([]);
+  const [ringingAlarm, setRingingAlarm] = useState(null);
+  const [ringStartTime, setRingStartTime] = useState(null);
+  const [selectedRingtone, setSelectedRingtone] = useState('gentle');
+  const [spotifyUrl, setSpotifyUrl] = useState('');
+  const [isWakeLockActive, setIsWakeLockActive] = useState(false);
+  const [spotifyConnected, setSpotifyConnected] = useState(false);
+  const [spotifyUsername, setSpotifyUsername] = useState('');
+  const [spotifyAccessToken, setSpotifyAccessToken] = useState(null);
+  const [spotifyClientId, setSpotifyClientId] = useState(() => localStorage.getItem('spotify_client_id') || '');
+  const [spotifyStatus, setSpotifyStatus] = useState('');
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('alarm_sound_enabled') === 'yes');
+  const [spotifyPlaylists, setSpotifyPlaylists] = useState([]);
+  const [selectedPlaylist, setSelectedPlaylist] = useState(null);
+  const [playlistTracks, setPlaylistTracks] = useState([]);
+  const [showSpotifyBrowser, setShowSpotifyBrowser] = useState(false);
+  const [spotifySearchQuery, setSpotifySearchQuery] = useState('');
+  const [spotifySearchResults, setSpotifySearchResults] = useState([]);
+  const [isSpotifySearching, setIsSpotifySearching] = useState(false);
+  const [customStartMonth, setCustomStartMonth] = useState(8);
+  const [customStartDay, setCustomStartDay] = useState(15);
+  
+  // Spotify OAuth Config. Client ID is saved in Settings, not hardcoded in the file.
+  const SPOTIFY_REDIRECT_URI = window.location.origin + window.location.pathname;
+  const SPOTIFY_AUTH_ENDPOINT = 'https://accounts.spotify.com/authorize';
+  const SPOTIFY_SCOPES = [
+    'user-read-private',
+    'user-read-email',
+    'playlist-read-private',
+    'playlist-read-collaborative',
+    'user-library-read',
+    'streaming',
+    'user-read-playback-state',
+    'user-modify-playback-state'
+  ];
+  
+  const [showAddSchedule, setShowAddSchedule] = useState(false);
+  const [showAddAlarm, setShowAddAlarm] = useState(false);
+  const [showAddEvent, setShowAddEvent] = useState(false);
+  const [newSchedule, setNewSchedule] = useState({ time: '', activity: '', icon: '📌' });
+  const [newAlarm, setNewAlarm] = useState({ time: '', label: '', duration: 120, ringtone: 'gentle' });
+  const [newEvent, setNewEvent] = useState({ month: 8, day: 1, title: '', category: 'custom' });
+
+  const stopActiveAudio = () => {
+    if (activeAudioRef.current) {
+      try {
+        activeAudioRef.current.pause();
+        activeAudioRef.current.currentTime = 0;
+      } catch (err) {}
+      activeAudioRef.current = null;
+    }
+  };
+
+  const ensureAudioContext = async () => {
+    if (!audioContextRef.current) {
+      audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioContextRef.current.state === 'suspended') {
+      await audioContextRef.current.resume();
+    }
+    return audioContextRef.current;
+  };
+
+  const enableAlarmSound = async () => {
+    try {
+      const ctx = await ensureAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.05);
+      setSoundEnabled(true);
+      localStorage.setItem('alarm_sound_enabled', 'yes');
+      setSpotifyStatus('Alarm sound is enabled on this browser.');
+    } catch (err) {
+      alert('Your browser blocked alarm sound. Tap the page and try Enable Alarm Sound again.');
+    }
+  };
+
+  const playSpotifyRingtone = async (customRingtone) => {
+    if (!customRingtone) return false;
+
+    if (customRingtone.preview_url) {
+      stopActiveAudio();
+      const audio = new Audio(customRingtone.preview_url);
+      audio.volume = 1;
+      activeAudioRef.current = audio;
+      await audio.play();
+      return true;
+    }
+
+    if (customRingtone.url && customRingtone.url.startsWith('spotify:track:') && spotifyAccessToken) {
+      const response = await fetch('https://api.spotify.com/v1/me/player/play', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${spotifyAccessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ uris: [customRingtone.url] })
+      });
+      return response.ok || response.status === 204;
+    }
+
+    return false;
+  };
+
+  const playRingtone = async (ringtoneId) => {
+    const ctx = await ensureAudioContext();
+    
+    // Check for custom audio file or Spotify track
+    const customRingtone = [...customRingtones, ...spotifyRingtones].find(r => r.id === ringtoneId);
+    if (customRingtone && customRingtone.audio) {
+      stopActiveAudio();
+      customRingtone.audio.currentTime = 0;
+      customRingtone.audio.volume = 1;
+      activeAudioRef.current = customRingtone.audio;
+      customRingtone.audio.play().catch(() => {});
+      return;
+    }
+
+    if (customRingtone && customRingtone.kind === 'spotify') {
+      try {
+        const played = await playSpotifyRingtone(customRingtone);
+        if (played) return;
+      } catch (err) {
+        setSpotifyStatus('Spotify playback failed, so the built-in bell played instead.');
+      }
+    }
+    
+    const ringtone = DEFAULT_RINGTONES.find(r => r.id === ringtoneId);
+    if (!ringtone) return;
+    
+    ringtone.freq.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      
+      const startTime = ctx.currentTime + i * 0.15;
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+      
+      osc.start(startTime);
+      osc.stop(startTime + 0.4);
+    });
+  };
+
+  const calculateGameTime = (startTime, paused, pauseTime, totalPaused) => {
+    let elapsedRealMs;
+    
+    if (paused && pauseTime) {
+      elapsedRealMs = pauseTime - startTime - totalPaused;
+    } else {
+      elapsedRealMs = Date.now() - startTime - totalPaused;
+    }
+    
+    const elapsedRealMinutes = elapsedRealMs / 1000 / 60;
+    const elapsedGameMinutes = elapsedRealMinutes * 12;
+    
+    let totalGameMinutes = GAME_START_HOUR * 60 + GAME_START_MINUTE + elapsedGameMinutes;
+    totalGameMinutes = totalGameMinutes % 1440;
+    
+    const hours = Math.floor(totalGameMinutes / 60);
+    const minutes = Math.floor(totalGameMinutes % 60);
+    const seconds = Math.floor((elapsedGameMinutes % 1) * 60);
+    
+    const realMinutesElapsed = elapsedRealMs / 1000 / 60;
+    const days = Math.floor(realMinutesElapsed / 120);
+    
+    return { hours, minutes, seconds, totalMinutes: totalGameMinutes, days };
+  };
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const time = calculateGameTime(cycleStart, isPaused, pausedAt, totalPausedTime);
+      setGameTime(time);
+      setDaysElapsed(time.days);
+      
+      // Check for alarms
+      if (!isPaused) {
+        const currentTime = `${String(time.hours).padStart(2, '0')}:${String(time.minutes).padStart(2, '0')}`;
+        alarms.forEach(alarm => {
+          const alarmKey = `${alarm.id}-${time.days}-${currentTime}`;
+          if (alarm.enabled && alarm.time === currentTime && !ringingAlarm && !triggeredAlarmKeysRef.current.has(alarmKey)) {
+            triggeredAlarmKeysRef.current.add(alarmKey);
+            setRingingAlarm(alarm);
+            setRingStartTime(Date.now());
+          }
+        });
+      }
+      
+      // Check if alarm should stop (duration exceeded)
+      if (ringingAlarm && ringStartTime) {
+        const elapsed = (Date.now() - ringStartTime) / 1000;
+        if (elapsed >= ringingAlarm.duration) {
+          stopActiveAudio();
+          setRingingAlarm(null);
+          setRingStartTime(null);
+        }
+      }
+    }, 100);
+    return () => clearInterval(interval);
+  }, [cycleStart, isPaused, pausedAt, totalPausedTime, alarms, ringingAlarm, ringStartTime]);
+
+  const exchangeSpotifyCodeForToken = async (code) => {
+    const verifier = localStorage.getItem('spotify_code_verifier');
+    const clientId = localStorage.getItem('spotify_client_id') || spotifyClientId.trim();
+
+    if (!verifier || !clientId) {
+      setSpotifyStatus('Spotify login could not finish because the Client ID or verifier was missing.');
+      return;
+    }
+
+    const response = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: clientId,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: SPOTIFY_REDIRECT_URI,
+        code_verifier: verifier
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(errText || 'Spotify token exchange failed');
+    }
+
+    const data = await response.json();
+    const expiresAt = Date.now() + ((data.expires_in || 3600) * 1000);
+    setSpotifyAccessToken(data.access_token);
+    localStorage.setItem('spotify_access_token', data.access_token);
+    localStorage.setItem('spotify_token_expires_at', String(expiresAt));
+    if (data.refresh_token) localStorage.setItem('spotify_refresh_token', data.refresh_token);
+
+    const profile = await fetch('https://api.spotify.com/v1/me', {
+      headers: { 'Authorization': `Bearer ${data.access_token}` }
+    }).then(res => res.json());
+
+    setSpotifyConnected(true);
+    setSpotifyUsername(profile.display_name || profile.id || 'Spotify User');
+    localStorage.setItem('spotify_username', profile.display_name || profile.id || 'Spotify User');
+    fetchSpotifyPlaylists(data.access_token);
+    setSpotifyStatus('Spotify connected. You can browse playlists and Liked Songs now.');
+    localStorage.removeItem('spotify_code_verifier');
+  };
+
+  // Handle Spotify OAuth callback
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const error = params.get('error');
+
+    if (error) {
+      setSpotifyStatus('Spotify login failed: ' + error);
+      window.history.replaceState({}, document.title, SPOTIFY_REDIRECT_URI);
+      return;
+    }
+
+    if (code) {
+      exchangeSpotifyCodeForToken(code)
+        .catch(err => {
+          console.error('Spotify OAuth failed:', err);
+          setSpotifyStatus('Spotify login failed. Check your Client ID and Redirect URI.');
+        })
+        .finally(() => {
+          window.history.replaceState({}, document.title, SPOTIFY_REDIRECT_URI);
+        });
+      return;
+    }
+
+    // Check for saved token
+    const savedToken = localStorage.getItem('spotify_access_token');
+    const savedUsername = localStorage.getItem('spotify_username');
+    const expiresAt = Number(localStorage.getItem('spotify_token_expires_at') || '0');
+    if (savedToken && savedUsername && (!expiresAt || Date.now() < expiresAt)) {
+      setSpotifyAccessToken(savedToken);
+      setSpotifyUsername(savedUsername);
+      setSpotifyConnected(true);
+      fetchSpotifyPlaylists(savedToken);
+    }
+  }, []);
+
+  const normalizeSpotifyTrack = (track) => {
+    if (!track || !track.id || track.type !== 'track') return null;
+    return {
+      id: track.id,
+      name: track.name || 'Untitled song',
+      artists: (track.artists || []).map(a => a?.name).filter(Boolean).join(', ') || 'Unknown artist',
+      uri: track.uri || `spotify:track:${track.id}`,
+      preview_url: track.preview_url || null,
+      pageUrl: track.external_urls?.spotify || `https://open.spotify.com/track/${track.id}`
+    };
+  };
+
+  const handleExpiredSpotifySession = () => {
+    setSpotifyConnected(false);
+    setSpotifyAccessToken(null);
+    setSpotifyPlaylists([]);
+    setSelectedPlaylist(null);
+    setPlaylistTracks([]);
+    setSpotifySearchResults([]);
+    localStorage.removeItem('spotify_access_token');
+    localStorage.removeItem('spotify_token_expires_at');
+    setSpotifyStatus('Spotify session expired. Tap Login with Spotify again.');
+  };
+
+  const searchSpotifyTracks = async () => {
+    if (!spotifyAccessToken) {
+      setSpotifyStatus('Log in with Spotify first, then search for songs.');
+      return;
+    }
+
+    const query = spotifySearchQuery.trim();
+    if (!query) {
+      setSpotifyStatus('Type a song, artist, or soundtrack name first.');
+      return;
+    }
+
+    try {
+      setIsSpotifySearching(true);
+      setSpotifyStatus('Searching Spotify songs...');
+      const response = await fetch(`https://api.spotify.com/v1/search?type=track&limit=20&q=${encodeURIComponent(query)}`, {
+        headers: { 'Authorization': `Bearer ${spotifyAccessToken}` }
+      });
+
+      if (response.status === 401) {
+        handleExpiredSpotifySession();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error('Spotify song search failed.');
+      }
+
+      const data = await response.json();
+      const safeTracks = (data.tracks?.items || [])
+        .map(normalizeSpotifyTrack)
+        .filter(Boolean);
+
+      setSpotifySearchResults(safeTracks);
+      setSpotifyStatus(
+        safeTracks.length
+          ? `Found ${safeTracks.length} song${safeTracks.length === 1 ? '' : 's'}. Tap Add next to one.`
+          : 'No Spotify songs matched that search. Try a different name.'
+      );
+    } catch (err) {
+      console.error('Failed to search tracks:', err);
+      setSpotifySearchResults([]);
+      setSpotifyStatus('Could not search Spotify songs. Try again or log in again.');
+    } finally {
+      setIsSpotifySearching(false);
+    }
+  };
+
+  const fetchSpotifyPagedItems = async (firstUrl, token, label = 'Spotify items') => {
+    let url = firstUrl;
+    const allItems = [];
+    let total = null;
+    let pageCount = 0;
+
+    while (url) {
+      pageCount += 1;
+      const response = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.status === 401) {
+        handleExpiredSpotifySession();
+        return { items: [], total: 0, expired: true };
+      }
+
+      if (!response.ok) {
+        const details = await response.text().catch(() => '');
+        throw new Error(`${label} request failed (${response.status}). ${details}`);
+      }
+
+      const data = await response.json();
+      if (typeof data.total === 'number') total = data.total;
+      allItems.push(...(data.items || []).filter(Boolean));
+      url = data.next || null;
+
+      // Safety guard so one weird Spotify response cannot trap the page forever.
+      if (pageCount > 250) break;
+    }
+
+    return { items: allItems, total: total ?? allItems.length, expired: false };
+  };
+
+  const fetchLikedSongsTotal = async (token) => {
+    try {
+      const response = await fetch('https://api.spotify.com/v1/me/tracks?limit=1', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.status === 401) {
+        handleExpiredSpotifySession();
+        return null;
+      }
+
+      if (response.status === 403) {
+        return null;
+      }
+
+      if (!response.ok) return null;
+      const data = await response.json();
+      return typeof data.total === 'number' ? data.total : null;
+    } catch (err) {
+      console.warn('Could not load liked songs total:', err);
+      return null;
+    }
+  };
+
+  const fetchSpotifyPlaylists = async (token = spotifyAccessToken) => {
+    if (!token) {
+      setSpotifyStatus('Spotify needs you to log in again before playlists can load.');
+      setSpotifyPlaylists([]);
+      return;
+    }
+
+    try {
+      setSpotifyStatus('Loading all Spotify playlists and Liked Songs...');
+
+      const playlistPage = await fetchSpotifyPagedItems('https://api.spotify.com/v1/me/playlists?limit=50', token, 'Spotify playlists');
+      if (playlistPage.expired) return;
+
+      const realPlaylists = playlistPage.items
+        .filter(Boolean)
+        .map((playlist) => {
+          const playlistTotal =
+            typeof playlist.items?.total === 'number'
+              ? playlist.items.total
+              : typeof playlist.tracks?.total === 'number'
+                ? playlist.tracks.total
+                : null;
+
+          return {
+            ...playlist,
+            isLikedSongs: false,
+            tracks: {
+              ...(playlist.tracks || playlist.items || {}),
+              total: playlistTotal
+            }
+          };
+        });
+
+      const likedTotal = await fetchLikedSongsTotal(token);
+      const likedSongsEntry = {
+        id: '__liked_songs__',
+        name: 'Liked Songs',
+        isLikedSongs: true,
+        tracks: { total: likedTotal },
+        owner: { display_name: spotifyUsername || 'You' }
+      };
+
+      setSpotifyPlaylists([likedSongsEntry, ...realPlaylists]);
+      setSpotifyStatus(
+        `Loaded Liked Songs and ${realPlaylists.length} playlist${realPlaylists.length === 1 ? '' : 's'}. Tap any one to load its songs.`
+      );
+    } catch (err) {
+      console.error('Failed to fetch playlists:', err);
+      setSpotifyPlaylists([]);
+      setSpotifyStatus('Could not load all Spotify playlists. Log out, log back in, then tap Refresh.');
+    }
+  };
+
+  const fetchPlaylistTracks = async (playlistId) => {
+    if (!spotifyAccessToken || !playlistId) {
+      setSpotifyStatus('Spotify needs you to log in again before tracks can load.');
+      return;
+    }
+
+    try {
+      setPlaylistTracks([]);
+
+      if (playlistId === '__liked_songs__') {
+        setSpotifyStatus('Loading your Liked Songs...');
+        const likedPage = await fetchSpotifyPagedItems('https://api.spotify.com/v1/me/tracks?limit=50', spotifyAccessToken, 'Liked Songs');
+        if (likedPage.expired) return;
+
+        const likedTracks = likedPage.items
+          .map(item => normalizeSpotifyTrack(item?.track || item?.item))
+          .filter(Boolean);
+
+        setPlaylistTracks(likedTracks);
+        setSpotifyStatus(
+          likedTracks.length
+            ? `Loaded ${likedTracks.length} Liked Song${likedTracks.length === 1 ? '' : 's'}.`
+            : 'Liked Songs loaded, but no playable Spotify tracks showed here. Log out and back in if this account has liked songs.'
+        );
+        return;
+      }
+
+      setSpotifyStatus('Loading all songs from that playlist...');
+      const fields = 'items(track(id,name,artists,uri,external_urls,preview_url,type,is_local)),next,total';
+      const playlistPage = await fetchSpotifyPagedItems(
+        `https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=50&fields=${encodeURIComponent(fields)}`,
+        spotifyAccessToken,
+        'Playlist tracks'
+      );
+      if (playlistPage.expired) return;
+
+      const safeTracks = playlistPage.items
+        .map(item => normalizeSpotifyTrack(item?.track || item?.item))
+        .filter(Boolean);
+
+      setPlaylistTracks(safeTracks);
+      setSpotifyStatus(
+        safeTracks.length
+          ? `Loaded ${safeTracks.length} song${safeTracks.length === 1 ? '' : 's'} from the playlist.`
+          : 'This playlist has no playable Spotify tracks showing here. Some playlists are empty, local-file only, podcast-only, or blocked by Spotify permissions.'
+      );
+    } catch (err) {
+      console.error('Failed to fetch tracks:', err);
+      setPlaylistTracks([]);
+      setSpotifyStatus('Could not load songs from that playlist. Log out, log back in, then try again.');
+    }
+  };
+
+  const addTrackAsRingtone = (track) => {
+    const id = 'spotify-track-' + track.id;
+    
+    // Check if already added
+    if (spotifyRingtones.some(r => r.id === id)) {
+      alert('This track is already added as a ringtone!');
+      return;
+    }
+    
+    setSpotifyRingtones([...spotifyRingtones, {
+      id,
+      name: `${track.name} - ${track.artists}`,
+      icon: '🎧',
+      kind: 'spotify',
+      url: track.uri,
+      preview_url: track.preview_url,
+      pageUrl: track.pageUrl
+    }]);
+    
+    alert(`Added "${track.name}" as ringtone!`);
+  };
+
+  useEffect(() => {
+    if (ringingAlarm && ringStartTime) {
+      const playInterval = setInterval(() => {
+        playRingtone(ringingAlarm.ringtone);
+      }, 2000);
+      
+      playRingtone(ringingAlarm.ringtone);
+      
+      return () => clearInterval(playInterval);
+    }
+  }, [ringingAlarm, ringStartTime]);
+
+  const snoozeAlarm = () => {
+    if (ringingAlarm) {
+      const [hours, minutes] = ringingAlarm.time.split(':').map(Number);
+      let newMinutes = minutes + 2;
+      let newHours = hours;
+      if (newMinutes >= 60) {
+        newMinutes -= 60;
+        newHours = (newHours + 1) % 24;
+      }
+      const newTime = `${String(newHours).padStart(2, '0')}:${String(newMinutes).padStart(2, '0')}`;
+      stopActiveAudio();
+      setAlarms(alarms.map(a => a.id === ringingAlarm.id ? { ...a, time: newTime } : a));
+      setRingingAlarm(null);
+      setRingStartTime(null);
+    }
+  };
+
+  const dismissAlarm = () => {
+    stopActiveAudio();
+    setRingingAlarm(null);
+    setRingStartTime(null);
+  };
+
+  const toggleWakeLock = async () => {
+    try {
+      if (!('wakeLock' in navigator)) {
+        alert('Wake Lock not supported on this browser');
+        return;
+      }
+      
+      if (wakeLockRef.current) {
+        await wakeLockRef.current.release();
+        wakeLockRef.current = null;
+        setIsWakeLockActive(false);
+      } else {
+        wakeLockRef.current = await navigator.wakeLock.request('screen');
+        setIsWakeLockActive(true);
+        
+        wakeLockRef.current.addEventListener('release', () => {
+          wakeLockRef.current = null;
+          setIsWakeLockActive(false);
+        });
+      }
+    } catch (err) {
+      alert('Wake Lock failed. Your device may require HTTPS.');
+    }
+  };
+
+  const handleAudioUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const url = URL.createObjectURL(file);
+    const audio = new Audio(url);
+    const id = 'audio-' + Date.now();
+    
+    setCustomRingtones([...customRingtones, {
+      id,
+      name: file.name.replace(/\.[^.]+$/, '').slice(0, 28) || 'Custom Audio',
+      icon: '🎶',
+      kind: 'audio',
+      url,
+      audio
+    }]);
+  };
+
+  const addSpotifyRingtone = () => {
+    if (!/^https?:\/\//i.test(spotifyUrl) || !spotifyUrl.includes('spotify')) {
+      alert('Please paste a valid Spotify track URL');
+      return;
+    }
+    
+    const match = spotifyUrl.match(/track\/([A-Za-z0-9]+)/);
+    const uri = match ? `spotify:track:${match[1]}` : spotifyUrl;
+    const id = 'spotify-' + Date.now();
+    setSpotifyRingtones([...spotifyRingtones, {
+      id,
+      name: 'Spotify ' + (spotifyRingtones.length + 1),
+      icon: '🎧',
+      kind: 'spotify',
+      url: uri,
+      pageUrl: spotifyUrl
+    }]);
+    setSpotifyUrl('');
+  };
+
+  const deleteCustomRingtone = (id) => {
+    setCustomRingtones(customRingtones.filter(r => r.id !== id));
+    setSpotifyRingtones(spotifyRingtones.filter(r => r.id !== id));
+    setAlarms(alarms.map(a => a.ringtone === id ? { ...a, ringtone: 'gentle' } : a));
+  };
+
+  const togglePause = () => {
+    if (isPaused) {
+      const pauseDuration = Date.now() - pausedAt;
+      setTotalPausedTime(totalPausedTime + pauseDuration);
+      setPausedAt(null);
+      setIsPaused(false);
+    } else {
+      setPausedAt(Date.now());
+      setIsPaused(true);
+    }
+  };
+
+  const skipToDay = () => {
+    setCycleStart(Date.now() - (daysElapsed + 1) * 120 * 60 * 1000);
+    setTotalPausedTime(0);
+    setPausedAt(null);
+    setIsPaused(false);
+  };
+
+  const resetCalendar = () => {
+    setCalendarStartMonth(8);
+    setCalendarStartDay(15);
+    setCycleStart(Date.now());
+    setTotalPausedTime(0);
+    setPausedAt(null);
+    setIsPaused(false);
+    setDaysElapsed(0);
+  };
+
+  const applyCustomDate = () => {
+    setCalendarStartMonth(customStartMonth);
+    setCalendarStartDay(customStartDay);
+    setCycleStart(Date.now());
+    setTotalPausedTime(0);
+    setPausedAt(null);
+    setIsPaused(false);
+    setDaysElapsed(0);
+  };
+
+  const generateCodeVerifier = () => {
+    const array = new Uint8Array(64);
+    crypto.getRandomValues(array);
+    return Array.from(array, byte => ('0' + byte.toString(16)).slice(-2)).join('');
+  };
+
+  const createCodeChallenge = async (verifier) => {
+    const data = new TextEncoder().encode(verifier);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return btoa(String.fromCharCode(...new Uint8Array(digest)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  };
+
+  const saveSpotifySettings = () => {
+    const cleanId = spotifyClientId.trim();
+    if (!cleanId) {
+      alert('Paste your Spotify Client ID first.');
+      return;
+    }
+    localStorage.setItem('spotify_client_id', cleanId);
+    setSpotifyStatus('Spotify Client ID saved. Now tap Login with Spotify.');
+  };
+
+  const connectSpotify = async () => {
+    const cleanId = spotifyClientId.trim();
+    if (!cleanId) {
+      alert('Paste your Spotify Client ID in the box first. Do not paste your password.');
+      return;
+    }
+
+    if (!window.isSecureContext && window.location.protocol !== 'http:') {
+      alert('Spotify login needs the clock hosted as HTTPS or localhost. The clock itself works here, but Spotify OAuth will not finish from a random downloaded file.');
+      return;
+    }
+
+    try {
+      localStorage.setItem('spotify_client_id', cleanId);
+      const verifier = generateCodeVerifier();
+      const challenge = await createCodeChallenge(verifier);
+      localStorage.setItem('spotify_code_verifier', verifier);
+
+      const authUrl = new URL(SPOTIFY_AUTH_ENDPOINT);
+      authUrl.search = new URLSearchParams({
+        client_id: cleanId,
+        response_type: 'code',
+        redirect_uri: SPOTIFY_REDIRECT_URI,
+        scope: SPOTIFY_SCOPES.join(' '),
+        code_challenge_method: 'S256',
+        code_challenge: challenge,
+        show_dialog: 'true'
+      }).toString();
+
+      window.location.href = authUrl.toString();
+    } catch (err) {
+      alert('Spotify login could not start. Your browser may not support secure crypto on this page.');
+    }
+  };
+
+  const disconnectSpotify = () => {
+    setSpotifyConnected(false);
+    setSpotifyUsername('');
+    setSpotifyAccessToken(null);
+    setSpotifyPlaylists([]);
+    setSelectedPlaylist(null);
+    setPlaylistTracks([]);
+    setSpotifySearchResults([]);
+    setSpotifySearchQuery('');
+    localStorage.removeItem('spotify_access_token');
+    localStorage.removeItem('spotify_username');
+    localStorage.removeItem('spotify_token_expires_at');
+    localStorage.removeItem('spotify_refresh_token');
+    localStorage.removeItem('spotify_code_verifier');
+    setSpotifyStatus('Spotify logged out from this clock.');
+  };
+
+  const getCurrentCalendarDate = () => {
+    let month = calendarStartMonth;
+    let day = calendarStartDay + daysElapsed;
+    
+    while (day > DAYS_IN_MONTH[month - 1]) {
+      day -= DAYS_IN_MONTH[month - 1];
+      month++;
+      if (month > 12) month = 1;
+    }
+    
+    return { month, day };
+  };
+
+  const getPhase = () => {
+    if (!gameTime) return 'Night';
+    const { hours, minutes } = gameTime;
+    const totalMins = hours * 60 + minutes;
+    
+    if (totalMins >= 320 && totalMins < 390) return 'Sunrise';
+    if (totalMins >= 390 && totalMins < 720) return 'Morning';
+    if (totalMins >= 720 && totalMins < 780) return 'Noon';
+    if (totalMins >= 780 && totalMins < 1080) return 'Afternoon';
+    if (totalMins >= 1080 && totalMins < 1150) return 'Sunset';
+    if (totalMins >= 1150 || totalMins < 90) return 'Night';
+    return 'Midnight';
+  };
+
+  const formatTime = (hours, minutes) => {
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  };
+
+  const formatDuration = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    if (mins === 0) return `${secs}s`;
+    if (secs === 0) return `${mins}m`;
+    return `${mins}m ${secs}s`;
+  };
+
+  const addScheduleItem = () => {
+    if (newSchedule.time && newSchedule.activity) {
+      setScheduleItems([...scheduleItems, { id: Date.now(), ...newSchedule }]);
+      setNewSchedule({ time: '', activity: '', icon: '📌' });
+      setShowAddSchedule(false);
+    }
+  };
+
+  const addAlarm = () => {
+    if (newAlarm.time && newAlarm.label) {
+      setAlarms([...alarms, { id: Date.now(), ...newAlarm, enabled: true }]);
+      setNewAlarm({ time: '', label: '', duration: 120, ringtone: 'gentle' });
+      setShowAddAlarm(false);
+    }
+  };
+
+  const addCustomEvent = () => {
+    if (newEvent.title) {
+      setCustomEvents([...customEvents, { id: Date.now(), m: newEvent.month, d: newEvent.day, cat: newEvent.category, title: newEvent.title, short: newEvent.title }]);
+      setNewEvent({ month: 8, day: 1, title: '', category: 'custom' });
+      setShowAddEvent(false);
+    }
+  };
+
+  const toggleAlarm = (id) => {
+    setAlarms(alarms.map(alarm => alarm.id === id ? { ...alarm, enabled: !alarm.enabled } : alarm));
+  };
+
+  const deleteScheduleItem = (id) => {
+    setScheduleItems(scheduleItems.filter(item => item.id !== id));
+  };
+
+  const deleteAlarm = (id) => {
+    setAlarms(alarms.filter(alarm => alarm.id !== id));
+  };
+
+  const deleteCustomEvent = (id) => {
+    setCustomEvents(customEvents.filter(e => e.id !== id));
+  };
+
+  const getAllEvents = () => [...ALL_EVENTS, ...customEvents];
+  const getAllRingtones = () => [...DEFAULT_RINGTONES, ...customRingtones, ...spotifyRingtones];
+
+  const getEventsForDate = (month, day) => {
+    return getAllEvents().filter(e => e.m === month && e.d === day);
+  };
+
+  const getEventsForMonth = (month) => {
+    return getAllEvents().filter(e => e.m === month);
+  };
+
+  const renderCalendarGrid = () => {
+    const daysInMonth = DAYS_IN_MONTH[viewMonth - 1];
+    const days = [];
+    const currentDate = getCurrentCalendarDate();
+    const isCurrentMonth = currentDate.month === viewMonth;
+    
+    for (let d = 1; d <= daysInMonth; d++) {
+      const events = getEventsForDate(viewMonth, d);
+      const isToday = isCurrentMonth && d === currentDate.day;
+      const isSelected = selectedDay?.m === viewMonth && selectedDay?.d === d;
+      
+      days.push(
+        <button
+          key={d}
+          onClick={() => setSelectedDay({ m: viewMonth, d })}
+          className={`p-3 rounded-xl text-left relative ${
+            isToday ? 'bg-blue-500 text-white' : isSelected ? 'bg-blue-100' : 'bg-gray-50'
+          } ${events.length > 0 ? 'border-2 border-blue-200' : 'border border-gray-200'}`}
+        >
+          <div className="font-semibold text-lg">{d}</div>
+          <div className="flex gap-1 mt-1 flex-wrap">
+            {events.slice(0, 3).map((ev, i) => (
+              <span key={i} className="w-2 h-2 rounded-full" style={{ backgroundColor: CATS[ev.cat]?.dot }} />
+            ))}
+            {events.length > 3 && <span className="text-xs text-gray-500">+{events.length - 3}</span>}
+          </div>
+        </button>
+      );
+    }
+    
+    return days;
+  };
+
+  const phase = getPhase();
+  const currentDate = getCurrentCalendarDate();
+
+  if (!gameTime) return null;
+
+  return (
+    <div className="min-h-screen bg-gray-50 text-gray-900">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap');
+        * { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif; }
+      `}</style>
+
+      {/* Alarm Modal */}
+      {ringingAlarm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center animate-pulse">
+            <div className="text-6xl mb-4">⏰</div>
+            <div className="text-2xl font-bold mb-2">{ringingAlarm.time}</div>
+            <div className="text-lg text-gray-600 mb-4">{ringingAlarm.label}</div>
+            <div className="text-sm text-gray-400 mb-6">
+              Ringing for {formatDuration(Math.floor((Date.now() - ringStartTime) / 1000))} / {formatDuration(ringingAlarm.duration)}
+            </div>
+            <div className="flex gap-3">
+              <button onClick={snoozeAlarm} className="flex-1 bg-gray-200 text-gray-900 py-4 rounded-2xl font-medium">
+                Snooze (2 min)
+              </button>
+              <button onClick={dismissAlarm} className="flex-1 bg-blue-500 text-white py-4 rounded-2xl font-medium">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="max-w-md mx-auto bg-white min-h-screen">
+        {/* Tabs */}
+        <div className="flex border-b border-gray-200 bg-white sticky top-0 z-10">
+          <button onClick={() => setActiveTab('clock')} className={`flex-1 py-4 flex items-center justify-center gap-2 font-medium ${activeTab === 'clock' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-gray-500'}`}>
+            <ClockIcon className="w-5 h-5" />
+            Clock
+          </button>
+          <button onClick={() => setActiveTab('calendar')} className={`flex-1 py-4 flex items-center justify-center gap-2 font-medium ${activeTab === 'calendar' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-gray-500'}`}>
+            <Calendar className="w-5 h-5" />
+            Calendar
+          </button>
+          <button onClick={() => setActiveTab('settings')} className={`flex-1 py-4 flex items-center justify-center gap-2 font-medium ${activeTab === 'settings' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-gray-500'}`}>
+            <Settings className="w-5 h-5" />
+            Settings
+          </button>
+        </div>
+
+        {/* Clock Tab */}
+        {activeTab === 'clock' && (
+          <>
+            <div className="px-6 pt-8 pb-6">
+              <div className="text-center mb-4">
+                <div className="text-6xl font-semibold tracking-tight mb-1">
+                  {formatTime(gameTime.hours, gameTime.minutes)}
+                </div>
+                <div className="text-gray-500 text-lg">{phase} • {gameTime.hours < 12 ? 'AM' : 'PM'}</div>
+                <div className="mt-2 text-sm text-gray-400">
+                  {MONTHS[currentDate.month - 1]} {currentDate.day} • Day {daysElapsed + 1}
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button onClick={togglePause} className="flex-1 bg-blue-500 text-white py-4 rounded-2xl font-medium flex items-center justify-center gap-2 active:bg-blue-600">
+                  {isPaused ? <Play className="w-5 h-5" /> : <Pause className="w-5 h-5" />}
+                  {isPaused ? 'Resume' : 'Pause'}
+                </button>
+                <button onClick={skipToDay} className="flex-1 bg-gray-200 text-gray-900 py-4 rounded-2xl font-medium flex items-center justify-center gap-2 active:bg-gray-300">
+                  <SkipForward className="w-5 h-5" />
+                  Skip Day
+                </button>
+              </div>
+
+              <button onClick={toggleWakeLock} className={`w-full mt-3 py-3 rounded-2xl font-medium flex items-center justify-center gap-2 ${isWakeLockActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
+                <Smartphone className="w-5 h-5" />
+                {isWakeLockActive ? 'Screen Awake ✓' : 'Keep Screen Awake'}
+              </button>
+
+              <button onClick={enableAlarmSound} className={`w-full mt-3 py-3 rounded-2xl font-medium flex items-center justify-center gap-2 ${soundEnabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
+                <Volume2 className="w-5 h-5" />
+                {soundEnabled ? 'Alarm Sound Enabled ✓' : 'Enable Alarm Sound'}
+              </button>
+
+              {isPaused && <div className="mt-4 text-center text-orange-600 font-medium">⏸ Time Paused</div>}
+            </div>
+
+            <div className="px-6 py-6 bg-gray-50">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold flex items-center gap-2"><Calendar className="w-5 h-5" />Schedule</h2>
+                <button onClick={() => setShowAddSchedule(!showAddSchedule)} className="w-9 h-9 bg-blue-500 text-white rounded-full flex items-center justify-center active:bg-blue-600">
+                  <Plus className="w-5 h-5" />
+                </button>
+              </div>
+
+              {showAddSchedule && (
+                <div className="mb-4 bg-white rounded-2xl p-4 space-y-3">
+                  <input type="time" value={newSchedule.time} onChange={(e) => setNewSchedule({...newSchedule, time: e.target.value})} className="w-full bg-gray-100 px-4 py-3 rounded-xl text-lg" />
+                  <input type="text" placeholder="Activity name" value={newSchedule.activity} onChange={(e) => setNewSchedule({...newSchedule, activity: e.target.value})} className="w-full bg-gray-100 px-4 py-3 rounded-xl" />
+                  <div className="flex gap-2 flex-wrap">
+                    {['💼', '🍱', '🏠', '🚂', '🏫', '🎮', '😴', '📚'].map(icon => (
+                      <button key={icon} onClick={() => setNewSchedule({...newSchedule, icon})} className={`text-2xl w-12 h-12 rounded-xl ${newSchedule.icon === icon ? 'bg-blue-100' : 'bg-gray-100'}`}>{icon}</button>
+                    ))}
+                  </div>
+                  <button onClick={addScheduleItem} className="w-full bg-blue-500 text-white py-3 rounded-xl font-medium active:bg-blue-600">Add</button>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {scheduleItems.sort((a,b) => a.time.localeCompare(b.time)).map(item => (
+                  <div key={item.id} className="bg-white rounded-2xl p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="text-3xl">{item.icon}</span>
+                      <div>
+                        <div className="font-semibold">{item.time}</div>
+                        <div className="text-sm text-gray-500">{item.activity}</div>
+                      </div>
+                    </div>
+                    <button onClick={() => deleteScheduleItem(item.id)} className="w-9 h-9 text-red-500 rounded-full active:bg-red-50 flex items-center justify-center">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="px-6 py-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold flex items-center gap-2"><Bell className="w-5 h-5" />Alarms</h2>
+                <button onClick={() => setShowAddAlarm(!showAddAlarm)} className="w-9 h-9 bg-blue-500 text-white rounded-full flex items-center justify-center active:bg-blue-600">
+                  <Plus className="w-5 h-5" />
+                </button>
+              </div>
+
+              {showAddAlarm && (
+                <div className="mb-4 bg-gray-50 rounded-2xl p-4 space-y-3">
+                  <input type="time" value={newAlarm.time} onChange={(e) => setNewAlarm({...newAlarm, time: e.target.value})} className="w-full bg-white px-4 py-3 rounded-xl text-lg" />
+                  <input type="text" placeholder="Alarm label" value={newAlarm.label} onChange={(e) => setNewAlarm({...newAlarm, label: e.target.value})} className="w-full bg-white px-4 py-3 rounded-xl" />
+                  <div>
+                    <label className="text-sm text-gray-600 mb-2 block">Ringtone</label>
+                    <select value={newAlarm.ringtone} onChange={(e) => setNewAlarm({...newAlarm, ringtone: e.target.value})} className="w-full bg-white px-4 py-3 rounded-xl">
+                      {getAllRingtones().map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-sm text-gray-600 mb-2 block">Duration: {formatDuration(newAlarm.duration)}</label>
+                    <input type="range" min="30" max="300" step="30" value={newAlarm.duration} onChange={(e) => setNewAlarm({...newAlarm, duration: parseInt(e.target.value)})} className="w-full" />
+                  </div>
+                  <button onClick={addAlarm} className="w-full bg-blue-500 text-white py-3 rounded-xl font-medium active:bg-blue-600">Add</button>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {alarms.sort((a,b) => a.time.localeCompare(b.time)).map(alarm => (
+                  <div key={alarm.id} className={`bg-gray-50 rounded-2xl p-4 flex items-center justify-between ${!alarm.enabled && 'opacity-40'}`}>
+                    <div className="flex items-center gap-3">
+                      <button onClick={() => toggleAlarm(alarm.id)} className={`w-12 h-7 rounded-full transition-colors relative ${alarm.enabled ? 'bg-blue-500' : 'bg-gray-300'}`}>
+                        <div className={`absolute top-0.5 w-6 h-6 bg-white rounded-full transition-transform ${alarm.enabled ? 'translate-x-5' : 'translate-x-0.5'}`}></div>
+                      </button>
+                      <div>
+                        <div className="font-semibold text-lg">{alarm.time}</div>
+                        <div className="text-sm text-gray-500">{alarm.label}</div>
+                        <div className="text-xs text-gray-400">{formatDuration(alarm.duration)}</div>
+                      </div>
+                    </div>
+                    <button onClick={() => deleteAlarm(alarm.id)} className="w-9 h-9 text-red-500 rounded-full active:bg-red-50 flex items-center justify-center">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Calendar Tab - UNCHANGED */}
+        {activeTab === 'calendar' && (
+          <div className="p-6">
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <div className="text-2xl font-bold">{MONTHS[currentDate.month - 1]} {currentDate.day}</div>
+                  <div className="text-sm text-gray-500">Game Day {daysElapsed + 1}</div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => setShowAddEvent(!showAddEvent)} className="p-2 bg-blue-500 text-white rounded-full">
+                    <Plus className="w-5 h-5" />
+                  </button>
+                  <button onClick={resetCalendar} className="p-2 bg-gray-100 rounded-full active:bg-gray-200">
+                    <RotateCcw className="w-5 h-5 text-gray-600" />
+                  </button>
+                </div>
+              </div>
+
+              {showAddEvent && (
+                <div className="mb-4 bg-gray-50 rounded-2xl p-4 space-y-3">
+                  <input type="text" placeholder="Event title" value={newEvent.title} onChange={(e) => setNewEvent({...newEvent, title: e.target.value})} className="w-full bg-white px-4 py-3 rounded-xl" />
+                  <div className="flex gap-2">
+                    <select value={newEvent.month} onChange={(e) => setNewEvent({...newEvent, month: parseInt(e.target.value)})} className="flex-1 bg-white px-4 py-3 rounded-xl">
+                      {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+                    </select>
+                    <input type="number" min="1" max="31" value={newEvent.day} onChange={(e) => setNewEvent({...newEvent, day: parseInt(e.target.value)})} className="w-20 bg-white px-4 py-3 rounded-xl" />
+                  </div>
+                  <button onClick={addCustomEvent} className="w-full bg-blue-500 text-white py-3 rounded-xl font-medium">Add Event</button>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between mb-4">
+                <button onClick={() => setViewMonth(viewMonth > 1 ? viewMonth - 1 : 12)} className="p-2 bg-gray-100 rounded-full">
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <span className="font-semibold">{MONTHS[viewMonth - 1]}</span>
+                <button onClick={() => setViewMonth(viewMonth < 12 ? viewMonth + 1 : 1)} className="p-2 bg-gray-100 rounded-full">
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-7 gap-1 mb-6">
+                {['S','M','T','W','T','F','S'].map(d => <div key={d} className="text-center text-xs text-gray-500 py-2">{d}</div>)}
+              </div>
+
+              <div className="grid grid-cols-7 gap-2">
+                {renderCalendarGrid()}
+              </div>
+            </div>
+
+            {selectedDay && (
+              <div className="bg-gray-50 rounded-2xl p-4">
+                <div className="flex justify-between items-center mb-4">
+                  <div>
+                    <div className="text-xl font-bold">{MONTHS[selectedDay.m - 1]} {selectedDay.d}</div>
+                  </div>
+                  <button onClick={() => setSelectedDay(null)} className="text-gray-500">✕</button>
+                </div>
+                {getEventsForDate(selectedDay.m, selectedDay.d).map((ev, i) => (
+                  <div key={i} className="mb-3 pb-3 border-b border-gray-200 last:border-0 flex justify-between items-start">
+                    <div>
+                      <div className="text-xs font-semibold mb-1" style={{ color: CATS[ev.cat]?.color }}>
+                        {CATS[ev.cat]?.label}
+                      </div>
+                      <div className="font-semibold">{ev.title}</div>
+                      <div className="text-sm text-gray-600 mt-1">{ev.short}</div>
+                    </div>
+                    {ev.id && ev.cat === 'custom' && (
+                      <button onClick={() => deleteCustomEvent(ev.id)} className="text-red-500 text-sm">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {getEventsForDate(selectedDay.m, selectedDay.d).length === 0 && (
+                  <div className="text-gray-500 text-sm italic">No events on this day</div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Settings Tab */}
+        {activeTab === 'settings' && (
+          <div className="p-6">
+            <h2 className="text-2xl font-bold mb-6">Settings</h2>
+            
+            <div className="mb-8">
+              <h3 className="text-lg font-semibold mb-4">📅 Set Custom Start Date</h3>
+              <div className="bg-gray-50 rounded-2xl p-4">
+                <p className="text-sm text-gray-600 mb-3">
+                  Jump to a specific date in the game calendar. Useful if you reset accidentally.
+                </p>
+                <div className="flex gap-2 mb-3">
+                  <select 
+                    value={customStartMonth} 
+                    onChange={(e) => setCustomStartMonth(parseInt(e.target.value))}
+                    className="flex-1 bg-white px-4 py-3 rounded-xl"
+                  >
+                    {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+                  </select>
+                  <input 
+                    type="number" 
+                    min="1" 
+                    max="31" 
+                    value={customStartDay}
+                    onChange={(e) => setCustomStartDay(parseInt(e.target.value))}
+                    className="w-20 bg-white px-4 py-3 rounded-xl"
+                  />
+                </div>
+                <button onClick={applyCustomDate} className="w-full bg-blue-500 text-white py-3 rounded-xl font-medium">
+                  Set Date & Reset Clock
+                </button>
+              </div>
+            </div>
+
+            <div className="mb-8">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <Music className="w-5 h-5" />
+                Ringtones
+              </h3>
+              {getAllRingtones().map(ringtone => (
+                <div key={ringtone.id} className="bg-gray-50 rounded-xl p-4 mb-2 flex items-center justify-between">
+                  <div>
+                    <div className="font-medium">{ringtone.name}</div>
+                    <div className="text-sm text-gray-500">{ringtone.kind === 'audio' ? 'Custom audio' : ringtone.kind === 'spotify' ? 'Spotify' : 'Built-in'}</div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => playRingtone(ringtone.id)} className="p-2 bg-blue-100 text-blue-600 rounded-lg">
+                      <Volume2 className="w-5 h-5" />
+                    </button>
+                    {(ringtone.kind === 'audio' || ringtone.kind === 'spotify') && (
+                      <button onClick={() => deleteCustomRingtone(ringtone.id)} className="p-2 bg-red-100 text-red-600 rounded-lg">
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mb-8">
+              <h3 className="text-lg font-semibold mb-4">Upload Audio File</h3>
+              <input
+                type="file"
+                accept="audio/*"
+                ref={audioFileRef}
+                onChange={handleAudioUpload}
+                className="hidden"
+              />
+              <button onClick={() => audioFileRef.current?.click()} className="w-full bg-blue-500 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2">
+                <Upload className="w-5 h-5" />
+                Upload Custom Ringtone
+              </button>
+            </div>
+
+            <div className="mb-8">
+              <h3 className="text-lg font-semibold mb-4">🎧 Spotify Account</h3>
+              <div className="bg-gray-50 rounded-2xl p-4">
+                {!spotifyConnected ? (
+                  <>
+                    <p className="text-sm text-gray-600 mb-3">
+                      Connect your Spotify account to browse playlists and add songs as alarm ringtones.
+                    </p>
+                    <input
+                      type="text"
+                      placeholder="Paste Spotify Client ID..."
+                      value={spotifyClientId}
+                      onChange={(e) => setSpotifyClientId(e.target.value)}
+                      className="w-full bg-white px-4 py-3 rounded-xl mb-2 text-sm"
+                    />
+                    <button onClick={saveSpotifySettings} className="w-full bg-gray-200 text-gray-900 py-3 rounded-xl font-medium mb-2">
+                      Save Spotify Settings
+                    </button>
+                    <button onClick={connectSpotify} className="w-full bg-green-500 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 mb-2">
+                      <Music className="w-5 h-5" />
+                      Login with Spotify
+                    </button>
+                    <div className="text-xs text-gray-500 mt-2">
+                      <p className="font-semibold mb-1">Setup Instructions:</p>
+                      <p>1. Create a Spotify Developer app.</p>
+                      <p>2. Add redirect URI exactly as: {SPOTIFY_REDIRECT_URI}</p>
+                      <p>3. Paste only the Client ID above. Do not paste your password.</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-xl">
+                        {spotifyUsername.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-semibold">Connected ✓</div>
+                        <div className="text-sm text-gray-600">@{spotifyUsername}</div>
+                      </div>
+                      <button onClick={disconnectSpotify} className="px-3 py-1 bg-red-100 text-red-600 rounded-lg text-sm">
+                        Log out
+                      </button>
+                    </div>
+                    
+                    <button 
+                      onClick={() => {
+                        const nextValue = !showSpotifyBrowser;
+                        setShowSpotifyBrowser(nextValue);
+                        if (nextValue && spotifyAccessToken && spotifyPlaylists.length === 0) {
+                          fetchSpotifyPlaylists(spotifyAccessToken);
+                        }
+                      }} 
+                      className="w-full bg-blue-500 text-white py-3 rounded-xl font-medium mb-3"
+                    >
+                      {showSpotifyBrowser ? 'Hide' : 'Browse'} Playlists & Tracks
+                    </button>
+                    
+                    {showSpotifyBrowser && (
+                      <div className="border-t border-gray-200 pt-3 mt-3">
+                        <div className="bg-white rounded-xl p-3 mb-4">
+                          <h4 className="font-semibold text-sm mb-2">Search Spotify Songs</h4>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              placeholder="Search a song, artist, anime OST..."
+                              value={spotifySearchQuery}
+                              onChange={(e) => setSpotifySearchQuery(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') searchSpotifyTracks();
+                              }}
+                              className="flex-1 bg-gray-50 px-3 py-2 rounded-lg text-sm"
+                            />
+                            <button
+                              onClick={searchSpotifyTracks}
+                              disabled={isSpotifySearching}
+                              className="px-3 py-2 bg-green-500 text-white rounded-lg text-sm disabled:opacity-60"
+                            >
+                              {isSpotifySearching ? '...' : 'Search'}
+                            </button>
+                          </div>
+
+                          {spotifySearchResults.length > 0 && (
+                            <div className="space-y-2 max-h-64 overflow-y-auto mt-3">
+                              {spotifySearchResults.map(track => (
+                                <div key={track.id} className="bg-gray-50 p-3 rounded-lg flex justify-between items-center">
+                                  <div className="flex-1">
+                                    <div className="font-medium text-sm">{track.name}</div>
+                                    <div className="text-xs text-gray-500">{track.artists}</div>
+                                  </div>
+                                  <button
+                                    onClick={() => addTrackAsRingtone(track)}
+                                    className="ml-2 px-3 py-1 bg-green-500 text-white rounded-lg text-xs"
+                                  >
+                                    Add
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <h4 className="font-semibold text-sm">Liked Songs + Your Playlists</h4>
+                          <button
+                            onClick={() => fetchSpotifyPlaylists(spotifyAccessToken)}
+                            className="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg text-xs"
+                          >
+                            Refresh
+                          </button>
+                        </div>
+                        {spotifyPlaylists.length === 0 ? (
+                          <p className="text-sm text-gray-500">No Spotify library loaded yet. Tap Refresh, or log out and log back in so the clock gets Liked Songs permission.</p>
+                        ) : (
+                          <div className="space-y-2 max-h-64 overflow-y-auto">
+                            {spotifyPlaylists.filter(Boolean).map(playlist => (
+                              <button
+                                key={playlist.id || playlist.name}
+                                onClick={() => {
+                                  setSelectedPlaylist(playlist);
+                                  fetchPlaylistTracks(playlist.id);
+                                }}
+                                className={`w-full text-left p-3 rounded-lg ${
+                                  selectedPlaylist?.id === playlist.id ? 'bg-blue-100 border-2 border-blue-500' : 'bg-white'
+                                }`}
+                              >
+                                <div className="font-medium text-sm">{playlist.isLikedSongs ? '💚 Liked Songs' : (playlist.name || 'Untitled playlist')}</div>
+                                <div className="text-xs text-gray-500">{playlist.tracks?.total == null ? 'Tap to load songs' : `${playlist.tracks.total} track${playlist.tracks.total === 1 ? '' : 's'}`}</div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {selectedPlaylist && playlistTracks.length > 0 && (
+                          <div className="mt-4 border-t border-gray-200 pt-3">
+                            <h4 className="font-semibold mb-2 text-sm">Tracks in "{selectedPlaylist.isLikedSongs ? 'Liked Songs' : selectedPlaylist.name}"</h4>
+                            <div className="space-y-2 max-h-64 overflow-y-auto">
+                              {playlistTracks.filter(Boolean).map(track => (
+                                <div key={track.id} className="bg-white p-3 rounded-lg flex justify-between items-center">
+                                  <div className="flex-1">
+                                    <div className="font-medium text-sm">{track.name}</div>
+                                    <div className="text-xs text-gray-500">{track.artists}</div>
+                                  </div>
+                                  <button
+                                    onClick={() => addTrackAsRingtone(track)}
+                                    className="ml-2 px-3 py-1 bg-green-500 text-white rounded-lg text-xs"
+                                  >
+                                    Add
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+                {spotifyStatus && (
+                  <div className="mt-3 text-xs text-gray-600 bg-white rounded-xl p-3">{spotifyStatus}</div>
+                )}
+                <div className="mt-3 pt-3 border-t border-gray-200">
+                  <p className="text-xs text-gray-500 mb-2">Or add individual track URL:</p>
+                  <input
+                    type="text"
+                    placeholder="Paste Spotify track URL..."
+                    value={spotifyUrl}
+                    onChange={(e) => setSpotifyUrl(e.target.value)}
+                    className="w-full bg-white px-4 py-3 rounded-xl mb-2 text-sm"
+                  />
+                  <button onClick={addSpotifyRingtone} className="w-full bg-green-500 text-white py-2 rounded-xl font-medium text-sm">
+                    Add Track URL
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-semibold mb-4">About</h3>
+              <div className="bg-gray-50 rounded-2xl p-4 text-sm text-gray-600 space-y-2">
+                <div>Game Clock System v2.0</div>
+                <div>1 real minute = 12 game minutes</div>
+                <div>Daytime = 60 real minutes</div>
+                <div>Nighttime = 60 real minutes</div>
+                <div>Full cycle = 120 real minutes</div>
+                <div className="pt-2 border-t border-gray-200">Features: Wake Lock, Custom Audio, Spotify Support, Duration Control, Custom Start Date</div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-sm">
+            <h1 className="text-xl font-bold mb-2">Something crashed.</h1>
+            <p className="text-sm text-gray-600 mb-4">The app hit a browser error instead of staying on a white screen. Reload the page, then try Spotify again.</p>
+            <pre className="text-xs bg-gray-100 rounded-xl p-3 overflow-auto mb-4">{String(this.state.error?.message || this.state.error)}</pre>
+            <button onClick={() => window.location.reload()} className="w-full bg-blue-500 text-white py-3 rounded-xl font-medium">Reload Clock</button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><GameClock /></ErrorBoundary>);
+
+  </script>
+</body>
+</html>

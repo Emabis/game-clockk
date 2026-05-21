@@ -1,0 +1,1 @@
+Upload this whole folder to Netlify. This version fixes Spotify library browsing: it loads all playlist pages, adds Liked Songs, and loads all track pages. Because a new Spotify permission was added, open the site after upload, tap Log out, then Login with Spotify again.
